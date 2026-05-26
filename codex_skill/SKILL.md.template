@@ -1,0 +1,29 @@
+---
+name: {{SKILL_NAME}}
+description: {{SKILL_DESCRIPTION}}
+---
+
+# {{SKILL_NAME}}
+
+Use this skill when a user wants {{SKILL_PURPOSE}}.
+
+## Workflow
+
+1. Confirm the alias is installed: `jj config get aliases.{{JJ_ALIAS_NAME}}`.
+2. If the command shape is unclear, run `jj {{JJ_ALIAS_NAME}} --help`.
+3. Inspect the relevant repository state before making changes.
+4. Run the alias as `jj {{JJ_ALIAS_NAME}}` with the narrowest useful arguments.
+5. Review the resulting `jj status` and relevant `jj diff`.
+6. If the alias changes history, mention the exact operation and how to undo it with `jj undo`.
+
+## Alias
+
+```toml
+{{JJ_ALIAS_TOML}}
+```
+
+```sh
+jj {{JJ_ALIAS_NAME}}
+```
+
+{{CRITICAL_CONSTRAINT}}
