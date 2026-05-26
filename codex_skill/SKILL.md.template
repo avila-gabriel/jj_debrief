@@ -5,16 +5,26 @@ description: {{SKILL_DESCRIPTION}}
 
 # {{SKILL_NAME}}
 
-Use this skill when a user wants {{SKILL_PURPOSE}}.
+Use this skill when a user wants to add or refresh the debrief on the current
+jj change description.
 
 ## Workflow
 
-1. Confirm the alias is installed: `jj config get aliases.{{JJ_ALIAS_NAME}}`.
-2. If the command shape is unclear, run `jj {{JJ_ALIAS_NAME}} --help`.
-3. Inspect the relevant repository state before making changes.
-4. Run the alias as `jj {{JJ_ALIAS_NAME}}` with the narrowest useful arguments.
-5. Review the resulting `jj status` and relevant `jj diff`.
-6. If the alias changes history, mention the exact operation and how to undo it with `jj undo`.
+1. Use the task context already in the conversation.
+2. Write only the debrief body:
+
+   ```text
+   - Blockers / limitations: ...
+   - Differences from goal: ...
+   - Risks / surprises: ...
+   ```
+
+   Use `None noted.` for categories with nothing meaningful.
+3. Run the alias with the debrief body as one argument, example:
+
+   ```sh
+   jj {{JJ_ALIAS_NAME}} $'- Blockers / limitations: None noted.\n- Differences from goal: None noted.\n- Left for later: None noted.\n- Risks / surprises: None noted.'
+   ```
 
 ## Alias
 
@@ -25,5 +35,3 @@ Use this skill when a user wants {{SKILL_PURPOSE}}.
 ```sh
 jj {{JJ_ALIAS_NAME}}
 ```
-
-{{CRITICAL_CONSTRAINT}}

@@ -22,8 +22,6 @@ JJ_ALIAS_NAME
 JJ_ALIAS_CONFIG_FILE
 SKILL_NAME
 SKILL_DESCRIPTION
-SKILL_PURPOSE
-TOOL_DESCRIPTION
 "
 
 for var_name in $required_vars; do
@@ -83,6 +81,94 @@ if [ -n "${JJ_ALIAS_SMOKE_ARGS:-}" ]; then
   # Intentionally allow word splitting so simple smoke args such as "--help" work.
   # shellcheck disable=SC2086
   XDG_CONFIG_HOME="$tmp_dir/config" jj "$JJ_ALIAS_NAME" $JJ_ALIAS_SMOKE_ARGS >/dev/null
+fi
+
+validate_debrief_alias() {
+  repo_dir="$tmp_dir/repo"
+
+  (
+    cd "$tmp_dir"
+    XDG_CONFIG_HOME="$tmp_dir/config" jj config set --user user.name "Test User"
+    XDG_CONFIG_HOME="$tmp_dir/config" jj config set --user user.email "test@example.com"
+  )
+  XDG_CONFIG_HOME="$tmp_dir/config" jj git init "$repo_dir" >/dev/null 2>&1
+
+  (
+    cd "$repo_dir"
+
+    printf 'Original goal\n- Existing plan\n' \
+      | XDG_CONFIG_HOME="$tmp_dir/config" jj describe --stdin >/dev/null 2>&1
+
+    XDG_CONFIG_HOME="$tmp_dir/config" jj "$JJ_ALIAS_NAME" "$(cat <<'DEBRIEF'
+- Blockers / limitations: None noted.
+- Differences from goal: None noted.
+- Left for later: Follow the existing plan.
+- Risks / surprises: None noted.
+DEBRIEF
+    )" >/dev/null 2>&1
+
+    description=$(XDG_CONFIG_HOME="$tmp_dir/config" jj log -r @ --no-graph --color never -T description)
+    expected='Original goal
+- Existing plan
+
+## Debrief
+- Blockers / limitations: None noted.
+- Differences from goal: None noted.
+- Left for later: Follow the existing plan.
+- Risks / surprises: None noted.'
+
+    if [ "$description" != "$expected" ]; then
+      echo "error: jj debrief did not write the expected description" >&2
+      exit 1
+    fi
+
+    XDG_CONFIG_HOME="$tmp_dir/config" jj "$JJ_ALIAS_NAME" "$(cat <<'DEBRIEF'
+- Blockers / limitations: None noted.
+- Differences from goal: None noted.
+- Left for later: None noted.
+- Risks / surprises: Replacement stayed singular.
+DEBRIEF
+    )" >/dev/null 2>&1
+
+    description=$(XDG_CONFIG_HOME="$tmp_dir/config" jj log -r @ --no-graph --color never -T description)
+    debrief_count=$(printf '%s\n' "$description" | grep -c '^## Debrief$' || true)
+
+    if [ "$debrief_count" != "1" ]; then
+      echo "error: jj debrief created duplicate Debrief sections" >&2
+      exit 1
+    fi
+
+    expected='Original goal
+- Existing plan
+
+## Debrief
+- Blockers / limitations: None noted.
+- Differences from goal: None noted.
+- Left for later: None noted.
+- Risks / surprises: Replacement stayed singular.'
+
+    if [ "$description" != "$expected" ]; then
+      echo "error: jj debrief did not replace the existing Debrief section" >&2
+      exit 1
+    fi
+
+    if XDG_CONFIG_HOME="$tmp_dir/config" jj "$JJ_ALIAS_NAME" "## Debrief" >/dev/null 2>&1; then
+      echo "error: jj debrief accepted an explicit heading" >&2
+      exit 1
+    fi
+  )
+
+  if (
+    cd "$tmp_dir"
+    XDG_CONFIG_HOME="$tmp_dir/config" jj "$JJ_ALIAS_NAME" "body" >/dev/null 2>&1
+  ); then
+    echo "error: jj debrief succeeded outside a jj repository" >&2
+    exit 1
+  fi
+}
+
+if [ "$JJ_ALIAS_NAME" = "debrief" ]; then
+  validate_debrief_alias
 fi
 
 CODEX_SKILLS_DIR="$tmp_dir/skills" sh "$root_dir/scripts/install-codex-skill.sh" "$SKILL_NAME" "$root_dir/codex_skill" >/dev/null
